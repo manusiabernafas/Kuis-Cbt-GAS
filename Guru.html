@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <?!= include('Css'); ?>
+  <style>
+    #login { min-height: 100vh; display: none; place-items: center; padding: 20px; }
+    #app { display: none; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 18px; }
+    header { padding: 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    header h1 { font-size: 28px; }
+    .pill { display: inline-flex; align-items: center; gap: 8px; background: var(--bg2); border-radius: 12px; padding: 8px 14px; font-weight: 800; }
+    .pill b { font-family: Fredoka; color: var(--yellow); letter-spacing: .1em; }
+    .card { background: var(--bg2); border-radius: 22px; padding: 22px; }
+    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    @media (min-width: 900px) { .stats { grid-template-columns: repeat(5, 1fr); } }
+    .stat { border-radius: 20px; padding: 18px; color: #fff; }
+    .stat small { font-weight: 800; opacity: .85; }
+    .stat b { display: block; font-family: Fredoka; font-size: 36px; margin-top: 4px; }
+    .cols { display: grid; gap: 16px; margin-top: 16px; }
+    @media (min-width: 960px) { .cols { grid-template-columns: 1fr 1.4fr; } }
+    h2 { font-size: 22px; }
+    .histo { display: flex; align-items: flex-end; gap: 12px; height: 200px; margin-top: 18px; }
+    .histo div { flex: 1; text-align: center; font-weight: 800; font-size: 13px; color: var(--muted); }
+    .histo i { display: block; border-radius: 12px 12px 4px 4px; margin-bottom: 8px; min-height: 4px; position: relative; }
+    .histo i span { position: absolute; top: -24px; left: 0; right: 0; color: #fff; font-family: Fredoka; font-size: 16px; }
+    .butir { display: grid; gap: 12px; margin-top: 14px; max-height: 520px; overflow-y: auto; padding-right: 4px; }
+    .b { background: var(--bg); border-radius: 16px; padding: 14px 16px; }
+    .b .top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+    .b p { margin: 0; font-weight: 700; font-size: 14px; }
+    .lvl { flex-shrink: 0; font-family: Fredoka; font-weight: 600; font-size: 13px; padding: 4px 10px; border-radius: 999px; }
+    .lvl.Mudah { background: var(--green); } .lvl.Sedang { background: var(--yellow); color: var(--ink); } .lvl.Sulit { background: var(--red); }
+    .dist { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+    .dist div { background: var(--bg3); border-radius: 10px; padding: 6px 8px; font-size: 12px; font-weight: 800; position: relative; overflow: hidden; }
+    .dist div i { position: absolute; inset: auto 0 0 0; height: 4px; }
+    .dist div.k { outline: 2px solid var(--green); }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 12px; }
+    th { text-align: left; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; padding: 10px 8px; border-bottom: 2px solid var(--line); }
+    td { padding: 12px 8px; border-bottom: 1px solid var(--line); font-weight: 700; }
+    .nilai { font-family: Fredoka; font-size: 20px; }
+    .mini { border: 2px solid var(--line); background: transparent; color: #fff; border-radius: 10px; padding: 6px 10px; font-weight: 800; font-size: 12px; }
+    .rank { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: var(--bg3); font-family: Fredoka; }
+    .scroll { overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <section id="login">
+    <form class="card" id="formLogin" style="width:min(380px,100%)">
+      <h1 style="font-size:30px">Dashboard guru</h1>
+      <p class="muted" style="font-weight:700">Password ada di sheet Pengaturan (password_guru).</p>
+      <label class="field"><span>Password</span><input class="input" type="password" name="password" required></label>
+      <button class="btn green" style="width:100%;margin-top:18px" id="btnLogin">Masuk</button>
+    </form>
+  </section>
+
+  <div id="app"><div class="wrap">
+    <header>
+      <div><h1 id="judul">Ujian</h1><div class="muted" style="font-weight:700" id="sub"></div></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <span class="pill">Token <b id="token"></b></span>
+        <button class="btn" style="height:44px;font-size:15px" onclick="ekspor()">Unduh nilai (CSV)</button>
+        <button class="btn ghost" style="height:44px;font-size:15px" onclick="keluar()">Keluar</button>
+      </div>
+    </header>
+    <div class="stats">
+      <div class="stat" style="background:var(--blue)"><small>Peserta</small><b id="sPeserta">0</b></div>
+      <div class="stat" style="background:var(--bg3)"><small>Rata-rata</small><b id="sRata">0</b></div>
+      <div class="stat" style="background:var(--green)"><small>Tertinggi</small><b id="sMax">0</b></div>
+      <div class="stat" style="background:var(--red)"><small>Terendah</small><b id="sMin">0</b></div>
+      <div class="stat" style="background:var(--yellow);color:var(--ink)"><small>Tuntas KKM</small><b id="sTuntas">0</b></div>
+    </div>
+    <div class="cols">
+      <div class="card"><h2>Sebaran nilai</h2><div class="histo" id="histo"></div></div>
+      <div class="card"><h2>Analisis butir soal</h2><p class="muted" style="margin:6px 0 0;font-weight:700;font-size:14px">Persentase siswa yang menjawab benar dan pilihan yang paling sering dipilih. Kotak hijau = kunci.</p><div class="butir" id="butir"></div></div>
+    </div>
+    <div class="card" style="margin:16px 0 50px">
+      <h2>Peringkat & nilai siswa</h2>
+      <div class="scroll"><table><thead><tr><th>#</th><th>Siswa</th><th>Kelas</th><th>B / S / K</th><th>Nilai</th><th>Keluar tab</th><th></th></tr></thead><tbody id="tbl"></tbody></table></div>
+    </div>
+  </div></div>
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    var KEY = 'cbt_guru', token = null;
+    try { token = sessionStorage.getItem(KEY); } catch (e) {}
+    if (token) muat(); else $('#login').style.display = 'grid';
+    $('#formLogin').addEventListener('submit', function (ev) {
+      ev.preventDefault(); var b = $('#btnLogin'); b.disabled = true;
+      rpc('masukGuru', ev.target.password.value).then(function (t) { token = t; try { sessionStorage.setItem(KEY, t); } catch (e) {} muat(); })
+        .catch(function (e) { toast(e.message, true); }).then(function () { b.disabled = false; });
+    });
+    function keluar() { try { sessionStorage.removeItem(KEY); } catch (e) {} location.reload(); }
+    function gagal(e) { toast(e.message, true); if (/Sesi/.test(e.message)) keluar(); }
+
+    function muat() {
+      rpc('getRekap', token).then(function (d) {
+        $('#login').style.display = 'none'; $('#app').style.display = 'block';
+        $('#judul').textContent = d.ujian.nama; $('#token').textContent = d.ujian.token;
+        $('#sub').textContent = d.ujian.mapel + ' · ' + d.jumlahSoal + ' soal · ' + d.ujian.durasi + ' menit · KKM ' + d.ujian.kkm + ' · ' + (d.ujian.dibuka ? 'Ujian dibuka' : 'Ujian ditutup');
+        $('#sPeserta').textContent = d.peserta; $('#sRata').textContent = d.rata; $('#sMax').textContent = d.tertinggi; $('#sMin').textContent = d.terendah;
+        $('#sTuntas').textContent = d.tuntas + '/' + d.peserta;
+        var max = Math.max.apply(null, d.histo.concat([1])), lab = ['0-19', '20-39', '40-59', '60-79', '80-100'], w = ['var(--red)', 'var(--red)', 'var(--yellow)', 'var(--blue)', 'var(--green)'];
+        $('#histo').innerHTML = d.histo.map(function (n, i) { return '<div><i style="height:' + Math.round(n / max * 160) + 'px;background:' + w[i] + '"><span>' + n + '</span></i>' + lab[i] + '</div>'; }).join('');
+        var n = Math.max(d.peserta, 1);
+        $('#butir').innerHTML = d.butir.map(function (b) {
+          return '<div class="b"><div class="top"><p>' + b.no + '. ' + esc(b.tanya) + '</p><span class="lvl ' + b.level + '">' + b.benarPct + '% · ' + b.level + '</span></div>' +
+            '<div class="dist">' + ['A', 'B', 'C', 'D'].map(function (k, i) {
+              return '<div class="' + (k === b.kunci ? 'k' : '') + '">' + k + ' · ' + b.dist[k] + '<i style="width:' + Math.round(b.dist[k] / n * 100) + '%;background:' + WARNA[i] + '"></i></div>';
+            }).join('') + '</div></div>';
+        }).join('') || '<p class="muted">Belum ada soal.</p>';
+        $('#tbl').innerHTML = d.hasil.map(function (h, i) {
+          var lulus = h.nilai >= d.ujian.kkm;
+          return '<tr><td><span class="rank">' + (i + 1) + '</span></td><td>' + esc(h.nama) + '<div class="muted" style="font-size:12px">' + esc(h.nis) + '</div></td><td>' + esc(h.kelas) + '</td><td>' + h.benar + ' / ' + h.salah + ' / ' + h.kosong + '</td>' +
+            '<td class="nilai" style="color:' + (lulus ? '#5ee39b' : '#ff8a9b') + '">' + h.nilai + '</td><td>' + (h.pelanggaran ? h.pelanggaran + 'x' : '-') + '</td>' +
+            '<td style="text-align:right"><button class="mini" data-nis="' + esc(h.nis) + '">Izinkan ulang</button></td></tr>';
+        }).join('') || '<tr><td colspan="7" class="muted">Belum ada siswa yang mengumpulkan.</td></tr>';
+        $$('[data-nis]').forEach(function (b) { b.onclick = function () {
+          if (!confirm('Hapus nilai siswa ini agar bisa mengulang ujian?')) return;
+          b.disabled = true; rpc('resetPeserta', token, b.dataset.nis).then(function () { toast('Siswa bisa mengulang ujian.'); muat(); }).catch(gagal);
+        }; });
+      }).catch(gagal);
+    }
+    function ekspor() {
+      rpc('eksporNilai', token).then(function (csv) {
+        var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
+        a.download = 'nilai-ujian.csv'; a.click();
+      }).catch(gagal);
+    }
+  </script>
+</body>
+</html>
